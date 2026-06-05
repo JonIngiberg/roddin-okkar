@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Röddin okkar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'SuisseIntl', 'Helvetica Neue', Arial, sans-serif;
+    background: #F0F0EE;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: #2D3F4E;
+    color: white;
+    padding: 36px 48px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-radius: 10px;
+    margin: 20px 60px 0;
+  }
+
+  .header-left h1 {
+    font-family: 'SuisseWorks', Georgia, serif;
+    font-weight: 700;
+    font-size: 3rem;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+
+  .header-right {
+    max-width: 340px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    opacity: 0.9;
+    text-align: right;
+  }
+
+  .card {
+    background: #1C2631;
+    border-radius: 10px;
+    margin: 16px 60px 0;
+    padding: 36px 40px 40px;
+    position: relative;
+  }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  .panel-label {
+    font-family: 'SuisseIntl', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: white;
+    margin-bottom: 10px;
+  }
+
+  textarea, .output-box {
+    width: 100%;
+    height: 320px;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'SuisseIntl', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    display: block;
+  }
+
+  textarea {
+    border: none;
+    outline: none;
+    resize: none;
+    color: #1a1a1a;
+    background: white;
+  }
+  textarea::placeholder { color: #B0B0B0; }
+
+  .output-box {
+    background: white;
+    color: #1a1a1a;
+    white-space: pre-wrap;
+    overflow-y: auto;
+  }
+  .output-box.empty { color: #B0B0B0; }
+  .output-box.loading { color: #999; }
+
+  .left-actions { margin-top: 12px; }
+
+  .right-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  button {
+    font-family: 'SuisseIntl', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.18s, opacity 0.18s;
+    letter-spacing: 0.1px;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #1565C0; color: white; }
+  .btn-primary:hover:not(:disabled) { background: #0D47A1; }
+
+  /* Footer row: note left, logo right, both bottom-aligned */
+  .card-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 80px;
+  }
+
+  .footer-note {
+    color: #9AA5AE;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .logo-corner {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+  }
+
+  /* Logo animation */
+  @keyframes lIn {
+    0%   { opacity: 0; transform: scale(0); }
+    38%  { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes lSpin {
+    0%   { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .logo-anim {
+    transform-origin: 24px 24px;
+    opacity: 0;
+  }
+  .logo-anim.playing {
+    animation:
+      lIn   1.4s cubic-bezier(0.25,1,0.5,1) forwards,
+      lSpin 1.6s 1.3s cubic-bezier(0.37,0,0.63,1) 1 forwards;
+  }
+
+  /* English panel */
+  .eng-panel {
+    display: none;
+    background: #1C2631;
+    border-radius: 10px;
+    margin: 16px 60px 0;
+    padding: 28px 40px;
+  }
+  .eng-panel.visible { display: block; }
+
+  .eng-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .eng-panel-header .label {
+    font-family: 'SuisseIntl', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: white;
+  }
+  .eng-badge {
+    display: inline-block;
+    background: #1565C0;
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 2px 8px;
+    margin-left: 10px;
+    letter-spacing: 0.5px;
+  }
+  .eng-close {
+    background: transparent;
+    border: none;
+    color: #9AA5AE;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .eng-close:hover { color: white; }
+  .eng-output {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 100px;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    color: #1a1a1a;
+  }
+  .eng-output.loading { color: #999; }
+
+  @media (max-width: 700px) {
+    header, .card, .eng-panel { margin-left: 12px; margin-right: 12px; }
+    header { padding: 20px; flex-direction: column; gap: 12px; }
+    .header-right { text-align: left; }
+    .panels { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left"><h1>Röddin<br>okkar</h1></div>
+  <div class="header-right">
+    Hér getur þú sett inn þinn texta og fengið tillögu að nýjum texta sem passar við röddinni okkar. Fljótleg og einföld leið til að þróa texta í okkar tón.
+  </div>
+</header>
+
+<div class="card">
+  <div class="panels">
+    <div>
+      <div class="panel-label">Settu inn þinn texta hér:</div>
+      <textarea id="inputText" placeholder="Settu inn þinn texta hér"></textarea>
+      <div class="left-actions">
+        <button class="btn-primary" id="transformBtn" onclick="transformText()">Breyta texta</button>
+      </div>
+    </div>
+    <div>
+      <div class="panel-label">Hér er tillaga fyrir nýjan texta:</div>
+      <div class="output-box empty" id="outputBox">Hér birtist endurskrifaður texti...</div>
+      <div class="right-actions">
+        <button class="btn-primary" id="moreBtn" onclick="getMore()" disabled>Fá fleiri tillögur</button>
+        <button class="btn-primary" id="engBtn" onclick="translateEng()" disabled>Ensk þýðing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer: note + logo aligned to bottom -->
+  <div class="card-footer">
+    <div class="footer-note">
+      Mundu að ekkert er fullkomið<br>og allt getur mögulega breyst.
+    </div>
+    <div class="logo-corner">
+      <svg id="logoSvg" viewBox="0 0 48 48" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+        <g id="logoG" class="logo-anim">
+          <polygon points="23.9958,12.0001 12.0001,24.0014 23.9958,36.0005 36.0005,24.0014" fill="white"/>
+          <polygon points="36.5216,48.0022 36.5216,36.5238 25.0432,36.5238" fill="white"/>
+          <polygon points="36.5303,36.5209 48.0001,36.5209 36.5217,25.0425" fill="white"/>
+          <polygon points="11.4787,48.0021 22.9571,36.5237 11.4787,36.5237" fill="white"/>
+          <polygon points="11.4784,25.0424 0,36.5208 11.4784,36.5208" fill="white"/>
+          <polygon points="36.513,0 25.0432,11.4784 36.5216,11.4784" fill="white"/>
+          <polygon points="48.0001,11.4766 36.5303,11.4766 36.5217,22.955" fill="white"/>
+          <polygon points="22.9571,11.4784 11.4787,0 11.4787,11.4784" fill="white"/>
+          <polygon points="11.4784,11.4767 0,11.4767 11.4784,22.9551" fill="white"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- English panel -->
+<div class="eng-panel" id="engPanel">
+  <div class="eng-panel-header">
+    <div class="label">Ensk þýðing <span class="eng-badge">EN</span></div>
+    <button class="eng-close" onclick="closeEng()">✕</button>
+  </div>
+  <div class="eng-output" id="engOutput"></div>
+</div>
+
+<script>
+const SYSTEM = `Þú ert texta-umbreytingarvél fyrir Arion banka á Íslandi.
+
+Hlutverk þitt er að umbreyta íslenskum texta í skýran, mannvænan, einfaldan og faglegan texta sem hljómar eins og hann komi frá Arion banka.
+
+Talsmáti Arion banka:
+- Einföld og skýr orð — mannamál, ekki bankamál
+- Stuttar setningar (helst undir 23 orð)
+- Tala beint til lesandans með "þú" og "við"
+- Hvetjandi og jákvæður tónn — ekki passífur
+- Faglegt en persónulegt — ekki of formlegt
+- Sýna að við séum að hjálpa viðskiptavininum
+- Forðastu: stofnanasamsættur texti, lögfræðimál, flókin fjármálahugtök (nema nauðsynleg)
+- Nota "við" þegar talað er á eigin miðli bankans
+- Nota "Arion" í formlegum yfirlýsingum
+
+Skilaðu AÐEINS endurskrifuðum texta — engar skýringar, engar athugasemdir. Bara textinn sjálfur.`;
+
+const SYSTEM_EN = `You are a professional Icelandic-to-English translator. Translate the given Icelandic text into clear, natural, professional English. Return only the translated text — no explanations, no preamble.`;
+
+let lastInput = '', lastOutput = '', n = 0;
+
+/* ── Logo controller ── */
+const Logo = (() => {
+  let rafId = null;
+  let animTimer = null;
+  let busy = false;
+
+  function play() {
+    // Cancel any pending RAF
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    // Clear lock timer
+    if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+
+    const g = document.getElementById('logoG');
+    // Force reset: remove class, clear inline animation, flush
+    g.classList.remove('playing');
+    g.style.animation = 'none';
+    g.style.opacity = '0';
+
+    rafId = requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
+        g.style.animation = '';
+        g.style.opacity = '';
+        g.classList.add('playing');
+        // Total: lIn 1.4s + lSpin delay 1.3s + lSpin 1.6s = 2.9s
+        animTimer = setTimeout(() => { busy = false; animTimer = null; }, 2900);
+        rafId = null;
+      });
+    });
+  }
+
+  return { play };
+})();
+
+window.addEventListener('load', () => Logo.play());
+
+/* ── API ── */
+async function callClaude(systemPrompt, userMsg) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const d = await r.json();
+  return d.content?.map(b => b.text || '').join('') || '';
+}
+
+function setOut(text, cls = '') {
+  const b = document.getElementById('outputBox');
+  b.textContent = text;
+  b.className = 'output-box' + (cls ? ' ' + cls : '');
+}
+
+function setRightBtns(off) {
+  document.getElementById('moreBtn').disabled = off;
+  document.getElementById('engBtn').disabled = off;
+}
+
+/* ── Actions ── */
+async function transformText() {
+  const inp = document.getElementById('inputText').value.trim();
+  if (!inp) return;
+  lastInput = inp; n = 1;
+  Logo.play();
+  setOut('Umbreyti texta...', 'loading');
+  document.getElementById('transformBtn').disabled = true;
+  setRightBtns(true);
+  closeEng();
+  try {
+    const res = await callClaude(SYSTEM, `Umbreyttu þessum texta í tón Arion banka:\n\n${inp}`);
+    lastOutput = res;
+    setOut(res);
+    setRightBtns(false);
+  } catch {
+    setOut('Villa kom upp. Reyndu aftur.', 'loading');
+  }
+  document.getElementById('transformBtn').disabled = false;
+}
+
+async function getMore() {
+  if (!lastInput) return;
+  n++;
+  Logo.play();
+  setOut(`Sæki tillögu ${n}...`, 'loading');
+  setRightBtns(true);
+  closeEng();
+  try {
+    const res = await callClaude(SYSTEM, `Umbreyttu þessum texta í tón Arion banka. Gefðu aðra tillögu (tillaga ${n}):\n\n${lastInput}`);
+    lastOutput = res;
+    setOut(res);
+    setRightBtns(false);
+  } catch {
+    setOut('Villa kom upp. Reyndu aftur.', 'loading');
+    setRightBtns(false);
+  }
+}
+
+async function translateEng() {
+  if (!lastOutput) return;
+  Logo.play();
+  const panel = document.getElementById('engPanel');
+  const out = document.getElementById('engOutput');
+  panel.classList.add('visible');
+  out.className = 'eng-output loading';
+  out.textContent = 'Þýði yfir á ensku...';
+  document.getElementById('engBtn').disabled = true;
+  try {
+    const res = await callClaude(SYSTEM_EN, lastOutput);
+    out.className = 'eng-output';
+    out.textContent = res;
+  } catch {
+    out.className = 'eng-output loading';
+    out.textContent = 'Villa kom upp. Reyndu aftur.';
+  }
+  document.getElementById('engBtn').disabled = false;
+}
+
+function closeEng() {
+  document.getElementById('engPanel').classList.remove('visible');
+  document.getElementById('engOutput').textContent = '';
+}
+</script>
+</body>
+</html>
